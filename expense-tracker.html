@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expense Tracker</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a212b; --accent:#5eead4; --red:#f87171; --green:#4ade80;
+    --text:#e6edf3; --muted:#8b98a5; --border:#2a3441;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text);
+  }
+  header{padding:24px 32px; border-bottom:1px solid var(--border)}
+  header h1{margin:0; font-size:22px}
+  main{padding:24px 32px; max-width:800px; margin:0 auto}
+
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px}
+  .stat-card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px 18px}
+  .stat-card .label{color:var(--muted); font-size:12px; text-transform:uppercase}
+  .stat-card .value{font-size:22px; font-weight:700; margin-top:6px}
+  .income .value{color:var(--green)}
+  .expense .value{color:var(--red)}
+  .balance .value{color:var(--accent)}
+
+  .panel{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:20px}
+  .panel h3{margin-top:0; font-size:15px}
+
+  form{display:flex; flex-wrap:wrap; gap:10px}
+  input, select{
+    background:#0f1419; color:var(--text); border:1px solid var(--border); border-radius:8px;
+    padding:10px 12px; font-size:14px; flex:1; min-width:120px;
+  }
+  button{
+    background:var(--accent); color:#0f1419; border:none; border-radius:8px;
+    padding:10px 18px; font-weight:600; cursor:pointer; font-size:14px;
+  }
+  button:hover{opacity:.85}
+
+  ul{list-style:none; margin:0; padding:0}
+  li{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px solid var(--border); font-size:14px;
+  }
+  li:last-child{border-bottom:none}
+  .li-left{display:flex; flex-direction:column}
+  .li-left .cat{color:var(--muted); font-size:12px}
+  .amt-income{color:var(--green); font-weight:600}
+  .amt-expense{color:var(--red); font-weight:600}
+  .del-btn{
+    background:transparent; color:var(--muted); border:none; cursor:pointer; font-size:16px; padding:0 6px;
+  }
+  .del-btn:hover{color:var(--red)}
+  .empty{color:var(--muted); text-align:center; padding:20px; font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💰 Expense Tracker</h1>
+</header>
+
+<main>
+  <div class="grid">
+    <div class="stat-card income"><div class="label">Total Income</div><div class="value" id="totalIncome">₹0</div></div>
+    <div class="stat-card expense"><div class="label">Total Expense</div><div class="value" id="totalExpense">₹0</div></div>
+    <div class="stat-card balance"><div class="label">Balance</div><div class="value" id="balance">₹0</div></div>
+  </div>
+
+  <div class="panel">
+    <h3>➕ Add Transaction</h3>
+    <form id="txnForm">
+      <input type="text" id="title" placeholder="Title (e.g. Groceries)" required>
+      <input type="number" id="amount" placeholder="Amount" step="0.01" required>
+      <select id="type">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+      <input type="text" id="category" placeholder="Category (Food, Travel...)">
+      <button type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>📜 Transactions</h3>
+    <ul id="txnList"></ul>
+  </div>
+</main>
+
+<script>
+let transactions = [];
+
+const form = document.getElementById('txnForm');
+const txnList = document.getElementById('txnList');
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const title = document.getElementById('title').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value);
+  const type = document.getElementById('type').value;
+  const category = document.getElementById('category').value.trim() || 'General';
+
+  if(!title || isNaN(amount) || amount <= 0) return;
+
+  transactions.unshift({
+    id: Date.now(),
+    title, amount, type, category
+  });
+
+  form.reset();
+  render();
+});
+
+function deleteTxn(id){
+  transactions = transactions.filter(t => t.id !== id);
+  render();
+}
+
+function render(){
+  // stats
+  const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  document.getElementById('totalIncome').textContent = '₹' + income.toFixed(2);
+  document.getElementById('totalExpense').textContent = '₹' + expense.toFixed(2);
+  document.getElementById('balance').textContent = '₹' + (income-expense).toFixed(2);
+
+  // list
+  if(transactions.length === 0){
+    txnList.innerHTML = '<div class="empty">No transactions yet. Add one above 👆</div>';
+    return;
+  }
+
+  txnList.innerHTML = transactions.map(t => `
+    <li>
+      <div class="li-left">
+        <span>${t.title}</span>
+        <span class="cat">${t.category}</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px">
+        <span class="${t.type==='income' ? 'amt-income' : 'amt-expense'}">
+          ${t.type==='income' ? '+' : '-'}₹${t.amount.toFixed(2)}
+        </span>
+        <button class="del-btn" onclick="deleteTxn(${t.id})">✕</button>
+      </div>
+    </li>
+  `).join('');
+}
+
+render();
+</script>
+
+</body>
+</html>
